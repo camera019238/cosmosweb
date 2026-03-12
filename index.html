@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COSMOS</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪐</text></svg>">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:ital@0;1&display=swap');
+
+  :root {
+    --void: #00000a;
+    --deep: #020818;
+    --nebula-blue: #0a1628;
+    --star-white: #e8f0ff;
+    --accent-cyan: #00d4ff;
+    --accent-violet: #7c3aed;
+    --accent-pink: #ff2d7a;
+    --glow-cyan: rgba(0, 212, 255, 0.4);
+    --glow-violet: rgba(124, 58, 237, 0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--void);
+    color: var(--star-white);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+    cursor: none;
+    min-height: 100vh;
+  }
+
+  /* CUSTOM CURSOR */
+  #cursor {
+    position: fixed;
+    width: 12px;
+    height: 12px;
+    background: var(--accent-cyan);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.05s, background 0.3s;
+    box-shadow: 0 0 20px var(--accent-cyan), 0 0 60px var(--glow-cyan);
+    mix-blend-mode: screen;
+  }
+
+  #cursor-trail {
+    position: fixed;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: left 0.12s ease-out, top 0.12s ease-out;
+  }
+
+  /* CANVAS */
+  #space-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  /* RIPPLE CONTAINER */
+  #ripples {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 212, 255, 0.6);
+    transform: translate(-50%, -50%) scale(0);
+    animation: ripple-expand 1.2s ease-out forwards;
+    pointer-events: none;
+  }
+
+  @keyframes ripple-expand {
+    0%   { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(6); opacity: 0; }
+  }
+
+  /* MAIN CONTENT */
+  main {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem;
+  }
+
+  .hero {
+    text-align: center;
+    max-width: 900px;
+  }
+
+  .label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 1s ease 0.5s forwards;
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(4rem, 12vw, 10rem);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #ffffff 0%, var(--accent-cyan) 40%, var(--accent-violet) 80%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    opacity: 0;
+    animation: fadeUp 1s ease 0.8s forwards;
+    text-shadow: none;
+    position: relative;
+  }
+
+  h1::after {
+    content: 'COSMOS';
+    position: absolute;
+    left: 0; top: 0;
+    width: 100%;
+    background: linear-gradient(135deg, #ffffff 0%, var(--accent-cyan) 40%, var(--accent-violet) 80%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: blur(30px);
+    opacity: 0.3;
+    z-index: -1;
+  }
+
+  .subtitle {
+    font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+    color: rgba(232, 240, 255, 0.5);
+    letter-spacing: 0.15em;
+    margin-top: 2rem;
+    line-height: 2;
+    opacity: 0;
+    animation: fadeUp 1s ease 1.1s forwards;
+    font-style: italic;
+  }
+
+  .cta-row {
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 3rem;
+    opacity: 0;
+    animation: fadeUp 1s ease 1.4s forwards;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    padding: 1rem 2.5rem;
+    border: none;
+    cursor: none;
+    text-transform: uppercase;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary {
+    background: var(--accent-cyan);
+    color: var(--void);
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: white;
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+
+  .btn-primary:hover::before { transform: translateX(0); }
+  .btn-primary:hover { color: var(--void); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--accent-cyan);
+    border: 1px solid var(--accent-cyan);
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .btn-ghost:hover {
+    background: rgba(0, 212, 255, 0.1);
+    box-shadow: 0 0 30px var(--glow-cyan);
+  }
+
+  /* AUDIO TOGGLE */
+  #audio-btn {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 100;
+    width: 52px;
+    height: 52px;
+    background: rgba(0, 212, 255, 0.05);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: none;
+    transition: all 0.3s;
+    opacity: 0;
+    animation: fadeIn 1s ease 2s forwards;
+  }
+
+  #audio-btn:hover {
+    background: rgba(0, 212, 255, 0.15);
+    box-shadow: 0 0 20px var(--glow-cyan);
+  }
+
+  #audio-btn svg { transition: all 0.3s; }
+
+  /* COORDINATES */
+  .coords {
+    position: fixed;
+    bottom: 2rem;
+    left: 2rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: rgba(0, 212, 255, 0.4);
+    z-index: 100;
+    opacity: 0;
+    animation: fadeIn 1s ease 2s forwards;
+    line-height: 1.8;
+  }
+
+  /* FLOATING PARTICLES (CSS) */
+  .particle {
+    position: fixed;
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    animation: drift linear infinite;
+    opacity: 0;
+  }
+
+  @keyframes drift {
+    0%   { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 0.5; }
+    100% { transform: translateY(-10vh) translateX(30px); opacity: 0; }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* SCANLINE OVERLAY */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 10, 0.15) 2px,
+      rgba(0, 0, 10, 0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 998;
+  }
+
+  /* NEBULA GLOW LAYERS */
+  .nebula {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+    mix-blend-mode: screen;
+    animation: nebulaPulse 8s ease-in-out infinite alternate;
+  }
+
+  .nebula-1 {
+    width: 600px; height: 600px;
+    top: -200px; left: -150px;
+    background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%);
+    animation-delay: 0s;
+  }
+  .nebula-2 {
+    width: 500px; height: 500px;
+    bottom: -100px; right: -100px;
+    background: radial-gradient(circle, rgba(255,45,122,0.12) 0%, transparent 70%);
+    animation-delay: -4s;
+  }
+  .credits {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.55rem;
+    letter-spacing: 0.3em;
+    color: rgba(232, 240, 255, 0.2);
+    text-transform: uppercase;
+    z-index: 100;
+    opacity: 0;
+    animation: fadeIn 1s ease 2.5s forwards;
+    white-space: nowrap;
+    transition: color 0.3s;
+  }
+  .credits:hover { color: rgba(0, 212, 255, 0.5); }
+
+  .nebula-3 {
+    width: 400px; height: 400px;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(0,212,255,0.06) 0%, transparent 70%);
+    animation-delay: -2s;
+  }
+
+  @keyframes nebulaPulse {
+    0%   { opacity: 0.6; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1.15); }
+  }
+
+  /* SCROLL SECTION */
+  .section {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+  }
+
+  .data-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1px;
+    max-width: 900px;
+    width: 100%;
+    background: rgba(0, 212, 255, 0.1);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+  }
+
+  .data-cell {
+    background: rgba(0, 0, 10, 0.8);
+    padding: 2.5rem 2rem;
+    transition: background 0.3s;
+    backdrop-filter: blur(10px);
+  }
+
+  .data-cell:hover {
+    background: rgba(0, 212, 255, 0.05);
+  }
+
+  .data-number {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 3rem;
+    font-weight: 900;
+    color: var(--accent-cyan);
+    line-height: 1;
+    display: block;
+  }
+
+  .data-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: rgba(232, 240, 255, 0.4);
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+    display: block;
+  }
+
+  .data-desc {
+    font-size: 0.75rem;
+    color: rgba(232, 240, 255, 0.6);
+    margin-top: 1rem;
+    line-height: 1.8;
+    font-style: italic;
+  }
+
+  /* CHAT OVERLAY */
+  #chat-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 10, 0.8);
+    backdrop-filter: blur(10px);
+    z-index: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  #chat-overlay.open { opacity: 1; pointer-events: all; }
+
+  #chat-panel {
+    width: min(520px, 95vw);
+    height: min(620px, 85vh);
+    background: #020818;
+    border: 1px solid rgba(0, 212, 255, 0.25);
+    clip-path: polygon(20px 0%, 100% 0%, calc(100% - 20px) 100%, 0% 100%);
+    display: flex;
+    flex-direction: column;
+    transform: translateY(30px) scale(0.97);
+    transition: transform 0.3s;
+    box-shadow: 0 0 100px rgba(0, 212, 255, 0.07);
+  }
+  #chat-overlay.open #chat-panel { transform: translateY(0) scale(1); }
+
+  .chat-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.1rem 1.5rem;
+    border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+    flex-shrink: 0;
+  }
+  .chat-header-left { display: flex; align-items: center; gap: 0.8rem; }
+  .chat-title {
+    font-family: 'Orbitron', sans-serif; font-size: 0.65rem;
+    letter-spacing: 0.25em; color: var(--accent-cyan); text-transform: uppercase;
+  }
+  .chat-live-dot {
+    width: 6px; height: 6px; background: var(--accent-pink);
+    border-radius: 50%; animation: chatBlink 1.2s ease-in-out infinite;
+  }
+  @keyframes chatBlink {
+    0%,100% { opacity:1; box-shadow: 0 0 6px var(--accent-pink); }
+    50%      { opacity:0.2; box-shadow: none; }
+  }
+  .chat-close {
+    background: none; border: none; color: rgba(0,212,255,0.4);
+    font-size: 1.1rem; cursor: none; transition: color 0.2s; padding: 0;
+  }
+  .chat-close:hover { color: var(--accent-pink); }
+  #chat-online { font-size: 0.55rem; letter-spacing: 0.15em; color: rgba(0,212,255,0.35); }
+
+  #chat-messages {
+    flex: 1; overflow-y: auto; padding: 1rem 1.5rem;
+    display: flex; flex-direction: column; gap: 0.6rem;
+    scrollbar-width: thin; scrollbar-color: rgba(0,212,255,0.15) transparent;
+  }
+  #chat-messages::-webkit-scrollbar { width: 3px; }
+  #chat-messages::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.2); }
+
+  .chat-msg { display: flex; flex-direction: row; align-items: flex-start; gap: 0.7rem; animation: msgIn 0.25s ease both; }
+  .chat-msg.own { flex-direction: row-reverse; }
+  .chat-avatar {
+    font-size: 1.4rem; line-height: 1; flex-shrink: 0;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,212,255,0.06);
+    border: 1px solid rgba(0,212,255,0.12);
+    border-radius: 2px;
+    margin-top: 2px;
+  }
+  .chat-msg-body { display: flex; flex-direction: column; gap: 0.15rem; max-width: calc(100% - 42px); }
+  .chat-msg.own .chat-meta { justify-content: flex-end; }
+  @keyframes msgIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+  .chat-msg.own .chat-bubble {
+    align-self: flex-end;
+    background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.3); color: #e8f0ff;
+  }
+  .chat-meta { display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.55rem; letter-spacing: 0.1em; }
+  .chat-msg.own .chat-meta { justify-content: flex-end; }
+  .chat-user { font-family: 'Orbitron', sans-serif; font-size: 0.55rem; color: var(--accent-cyan); letter-spacing: 0.15em; }
+  .chat-time { color: rgba(232,240,255,0.25); }
+  .chat-bubble {
+    display: inline-block; max-width: 80%;
+    padding: 0.55rem 0.9rem;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    font-family: 'Space Mono', monospace; font-size: 0.75rem; line-height: 1.6;
+    color: rgba(232,240,255,0.8); word-break: break-word;
+  }
+  .chat-msg.system .chat-bubble {
+    background: transparent; border: none;
+    color: rgba(0,212,255,0.35); font-size: 0.6rem; font-style: italic;
+    letter-spacing: 0.1em; align-self: center; text-align: center;
+  }
+  .chat-msg.system .chat-meta { display: none; }
+
+  .chat-input-row { display: flex; border-top: 1px solid rgba(0,212,255,0.1); flex-shrink: 0; }
+
+  #chat-name-setup {
+    padding: 1.2rem 1.5rem; border-top: 1px solid rgba(0,212,255,0.1);
+    display: flex; flex-direction: column; gap: 0.6rem; flex-shrink: 0;
+  }
+  #chat-name-setup label { font-size: 0.6rem; letter-spacing: 0.2em; color: rgba(0,212,255,0.5); text-transform: uppercase; }
+  #chat-name-setup input {
+    background: rgba(0,212,255,0.05); border: 1px solid rgba(0,212,255,0.2);
+    color: #e8f0ff; font-family: 'Space Mono', monospace; font-size: 0.8rem;
+    padding: 0.6rem 1rem; outline: none; letter-spacing: 0.05em;
+  }
+  #chat-name-setup input::placeholder { color: rgba(0,212,255,0.25); }
+  #chat-name-btn {
+    font-family: 'Orbitron', sans-serif; font-size: 0.6rem; letter-spacing: 0.2em;
+    background: var(--accent-cyan); color: var(--void); border: none; padding: 0.65rem;
+    cursor: none; text-transform: uppercase; transition: background 0.2s;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+  #chat-name-btn:hover { background: #fff; }
+
+  #chat-input {
+    flex: 1; background: rgba(0,212,255,0.04); border: none;
+    border-right: 1px solid rgba(0,212,255,0.1); color: #e8f0ff;
+    font-family: 'Space Mono', monospace; font-size: 0.8rem;
+    padding: 0.9rem 1.2rem; outline: none; caret-color: var(--accent-cyan);
+  }
+  #chat-input::placeholder { color: rgba(0,212,255,0.2); font-style: italic; }
+  #chat-send {
+    font-family: 'Orbitron', sans-serif; font-size: 0.6rem; letter-spacing: 0.15em;
+    background: rgba(0,212,255,0.08); color: var(--accent-cyan); border: none;
+    padding: 0 1.5rem; cursor: none; text-transform: uppercase; transition: all 0.2s;
+  }
+  #chat-send:hover { background: rgba(0,212,255,0.2); color: #fff; }
+
+  /* SHARE + FLAG BUTTONS */
+  #share-btn, #flag-btn {
+    position: fixed;
+    z-index: 100;
+    width: 52px; height: 52px;
+    background: rgba(0, 212, 255, 0.05);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: none; transition: all 0.3s;
+    opacity: 0; animation: fadeIn 1s ease 2s forwards;
+  }
+  #share-btn { bottom: 5.5rem; right: 2rem; }
+  #flag-btn  { bottom: 9rem;   right: 2rem; }
+  #share-btn:hover { background: rgba(0,212,255,0.15); box-shadow: 0 0 20px var(--glow-cyan); }
+  #flag-btn:hover  { background: rgba(255,45,122,0.15); box-shadow: 0 0 20px rgba(255,45,122,0.4); border-color: rgba(255,45,122,0.4); }
+
+  /* SHARE POPUP */
+  #share-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,10,0.75);
+    backdrop-filter: blur(8px);
+    z-index: 700;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  #share-overlay.open { opacity: 1; pointer-events: all; }
+
+  #share-popup {
+    background: #020818;
+    border: 1px solid rgba(0,212,255,0.25);
+    width: 380px;
+    clip-path: polygon(16px 0%, 100% 0%, calc(100% - 16px) 100%, 0% 100%);
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.25s;
+    box-shadow: 0 0 80px rgba(0,212,255,0.08);
+  }
+  #share-overlay.open #share-popup { transform: translateY(0) scale(1); }
+
+  .share-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid rgba(0,212,255,0.1);
+  }
+  .share-header span {
+    font-family: 'Orbitron', sans-serif; font-size: 0.65rem;
+    letter-spacing: 0.25em; color: var(--accent-cyan); text-transform: uppercase;
+  }
+  .share-close {
+    background: none; border: none; color: rgba(0,212,255,0.4);
+    font-size: 1.1rem; cursor: none; transition: color 0.2s; padding: 0;
+  }
+  .share-close:hover { color: var(--accent-pink); }
+
+  .share-body { padding: 1.2rem 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+
+  .share-url-row {
+    display: flex; gap: 0;
+    border: 1px solid rgba(0,212,255,0.2);
+  }
+  #share-url-input {
+    flex: 1; background: rgba(0,212,255,0.04); border: none;
+    color: rgba(232,240,255,0.7); font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; padding: 0.75rem 1rem; outline: none;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #copy-btn {
+    font-family: 'Orbitron', sans-serif; font-size: 0.58rem; letter-spacing: 0.15em;
+    background: rgba(0,212,255,0.1); color: var(--accent-cyan); border: none;
+    border-left: 1px solid rgba(0,212,255,0.2);
+    padding: 0 1.2rem; cursor: none; text-transform: uppercase; transition: all 0.2s;
+    white-space: nowrap;
+  }
+  #copy-btn:hover { background: rgba(0,212,255,0.25); color: #fff; }
+  #copy-btn.copied { background: rgba(0,212,255,0.2); color: #fff; }
+
+  .share-also {
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(0,212,255,0.08);
+  }
+  .share-also-label {
+    font-size: 0.55rem; letter-spacing: 0.2em;
+    color: rgba(0,212,255,0.35); text-transform: uppercase;
+    margin-bottom: 0.7rem; display: block;
+  }
+  .share-links {
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+  .share-link {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.6rem 0.9rem;
+    background: rgba(0,212,255,0.03); border: 1px solid rgba(0,212,255,0.07);
+    color: rgba(232,240,255,0.6); font-family: 'Space Mono', monospace;
+    font-size: 0.68rem; text-decoration: none; cursor: none;
+    transition: all 0.2s; letter-spacing: 0.04em;
+  }
+  .share-link:hover {
+    background: rgba(0,212,255,0.08); border-color: rgba(0,212,255,0.25);
+    color: #fff; padding-left: 1.2rem;
+  }
+  .share-link .badge {
+    font-family: 'Orbitron', sans-serif; font-size: 0.5rem; letter-spacing: 0.1em;
+    background: var(--accent-pink); color: #fff;
+    padding: 0.15rem 0.5rem; text-transform: uppercase;
+    clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%);
+    animation: badgePulse 2s ease-in-out infinite;
+  }
+  @keyframes badgePulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NEBULAS -->
+<div class="nebula nebula-1"></div>
+<div class="nebula nebula-2"></div>
+<div class="nebula nebula-3"></div>
+
+<!-- CANVAS FOR STARS -->
+<canvas id="space-canvas"></canvas>
+
+<!-- RIPPLES -->
+<div id="ripples"></div>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+
+<!-- AUDIO BUTTON -->
+<button id="audio-btn" title="Toggle sound">
+  <svg id="audio-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(0,212,255,0.8)" stroke-width="1.5">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+  </svg>
+</button>
+
+
+<!-- SHARE BUTTON -->
+<button id="share-btn" title="Compartir">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(0,212,255,0.8)" stroke-width="1.5">
+    <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+  </svg>
+</button>
+
+<!-- FLAG BUTTON -->
+<a id="flag-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfm3TLaRscBfx9hc2ceEqnA-n_liHP7UrbZp6LyZYX4v0IfQw/viewform?usp=publish-editor" target="_blank" title="Reportar">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,45,122,0.7)" stroke-width="1.5">
+    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+    <line x1="4" y1="22" x2="4" y2="15"/>
+  </svg>
+</a>
+
+<!-- SHARE POPUP -->
+<div id="share-overlay">
+  <div id="share-popup">
+    <div class="share-header">
+      <span>Compartir cosmos</span>
+      <button class="share-close" id="share-close-btn">✕</button>
+    </div>
+    <div class="share-body">
+      <div class="share-url-row">
+        <input id="share-url-input" type="text" readonly value="https://cosmos.pages.dev">
+        <button id="copy-btn">Copiar</button>
+      </div>
+      <div class="share-also">
+        <span class="share-also-label">También te podrían interesar…</span>
+        <div class="share-links">
+          <a class="share-link" href="https://catacatalogologo.pages.dev" target="_blank">
+            catacatalogologo.pages.dev <span>→</span>
+          </a>
+          <a class="share-link" href="https://catalogopetardos.pages.dev" target="_blank">
+            catalogopetardos.pages.dev <span>→</span>
+          </a>
+          <a class="share-link" href="https://catalogosimbolos.pages.dev" target="_blank">
+            catalogosimbolos.pages.dev <span class="badge">Reciente</span>
+          </a>
+          <a class="share-link" href="https://sites.google.com/colegioelcarmenindautxu.com/los-los-el-reto-de-los-sedenta/p%C3%A1gina-principal-home" target="_blank">
+            El Reto de los Sedenta <span>→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREDITS -->
+<div class="credits">Creado por IA JH4.6</div>
+
+<!-- COORDINATES -->
+<div class="coords" id="coords">
+  <div>RA &nbsp;── <span id="coord-x">00h 00m 00s</span></div>
+  <div>DEC ── <span id="coord-y">+00° 00′ 00″</span></div>
+</div>
+
+<!-- MAIN HERO -->
+<main>
+  <div class="hero">
+    <p class="label">Exploración interestelar · Año 2487</p>
+    <h1>COSMOS</h1>
+    <p class="subtitle">
+      Más allá del horizonte observable<br>
+      donde el tiempo pierde su nombre
+    </p>
+    <div class="cta-row">
+      <a href="hellyeah.html" class="btn btn-primary">Iniciar viaje</a>
+      <button class="btn btn-ghost" id="live-btn">Transmisión en vivo</button>
+
+    </div>
+  </div>
+</main>
+
+<!-- DATA SECTION -->
+<section class="section">
+  <div class="data-grid">
+    <div class="data-cell">
+      <span class="data-number">93</span>
+      <span class="data-label">Años luz · Radio observable</span>
+      <p class="data-desc">El universo visible se extiende 46,5 mil millones de años luz en todas direcciones.</p>
+    </div>
+    <div class="data-cell">
+      <span class="data-number">2×10¹²</span>
+      <span class="data-label">Galaxias catalogadas</span>
+      <p class="data-desc">Cada una contiene cientos de miles de millones de estrellas, planetas y mundos.</p>
+    </div>
+    <div class="data-cell">
+      <span class="data-number">13.8</span>
+      <span class="data-label">Miles de millones de años</span>
+      <p class="data-desc">La edad del cosmos. Tiempo suficiente para que surja la conciencia y mire hacia las estrellas.</p>
+    </div>
+    <div class="data-cell">
+      <span class="data-number">96%</span>
+      <span class="data-label">Materia y energía oscura</span>
+      <p class="data-desc">Lo que podemos ver y tocar representa apenas el 4% de todo lo que existe.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+// ── CANVAS STARS ──────────────────────────────────────────────
+const canvas = document.getElementById('space-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, stars = [], shootingStars = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); initStars(); });
+
+function initStars() {
+  stars = [];
+  const count = Math.floor((W * H) / 2000);
+  for (let i = 0; i < count; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.2 + 0.1,
+      alpha: Math.random() * 0.8 + 0.2,
+      speed: Math.random() * 0.3 + 0.05,
+      twinkle: Math.random() * Math.PI * 2,
+      twinkleSpeed: Math.random() * 0.02 + 0.005,
+      hue: Math.random() > 0.9 ? (Math.random() > 0.5 ? 200 : 280) : 220
+    });
+  }
+}
+initStars();
+
+function spawnShootingStar() {
+  if (Math.random() > 0.003) return;
+  shootingStars.push({
+    x: Math.random() * W * 0.7,
+    y: Math.random() * H * 0.3,
+    len: Math.random() * 200 + 100,
+    speed: Math.random() * 8 + 4,
+    alpha: 1,
+    angle: Math.PI / 5 + Math.random() * 0.3
+  });
+}
+
+function drawStars(t) {
+  ctx.clearRect(0, 0, W, H);
+
+  stars.forEach(s => {
+    s.twinkle += s.twinkleSpeed;
+    const a = s.alpha * (0.6 + 0.4 * Math.sin(s.twinkle));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${s.hue}, 80%, 90%, ${a})`;
+    ctx.fill();
+
+    if (s.r > 0.8) {
+      const grd = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 8);
+      grd.addColorStop(0, `hsla(${s.hue}, 100%, 90%, ${a * 0.3})`);
+      grd.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * 8, 0, Math.PI * 2);
+      ctx.fillStyle = grd;
+      ctx.fill();
+    }
+  });
+
+  spawnShootingStar();
+  shootingStars = shootingStars.filter(s => s.alpha > 0.01);
+  shootingStars.forEach(s => {
+    const tx = s.x + Math.cos(s.angle) * s.len;
+    const ty = s.y + Math.sin(s.angle) * s.len;
+    const grd = ctx.createLinearGradient(s.x, s.y, tx, ty);
+    grd.addColorStop(0, `rgba(200, 240, 255, ${s.alpha})`);
+    grd.addColorStop(1, 'transparent');
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(tx, ty);
+    ctx.strokeStyle = grd;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    s.x += Math.cos(s.angle) * s.speed;
+    s.y += Math.sin(s.angle) * s.speed;
+    s.alpha -= 0.018;
+  });
+
+  requestAnimationFrame(drawStars);
+}
+drawStars(0);
+
+// ── CURSOR ──────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const trail = document.getElementById('cursor-trail');
+let mx = -100, my = -100;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top  = my + 'px';
+  trail.style.left  = mx + 'px';
+  trail.style.top   = my + 'px';
+  updateCoords(mx, my);
+});
+
+document.querySelectorAll('button, a').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform = 'translate(-50%,-50%) scale(2.5)';
+    cursor.style.background = '#fff';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.transform = 'translate(-50%,-50%) scale(1)';
+    cursor.style.background = 'var(--accent-cyan)';
+  });
+});
+
+// ── RIPPLES ON CLICK ──────────────────────────────────────
+const rippleContainer = document.getElementById('ripples');
+
+document.addEventListener('click', e => {
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  r.style.left = e.clientX + 'px';
+  r.style.top  = e.clientY + 'px';
+  r.style.width = r.style.height = '60px';
+  rippleContainer.appendChild(r);
+  setTimeout(() => r.remove(), 1300);
+
+  playClickSound();
+});
+
+// ── COORDINATES DISPLAY ──────────────────────────────────
+function updateCoords(x, y) {
+  const ra = x / window.innerWidth * 24;
+  const dec = (y / window.innerHeight - 0.5) * -180;
+  const rh = Math.floor(ra).toString().padStart(2,'0');
+  const rm = Math.floor((ra % 1) * 60).toString().padStart(2,'0');
+  const rs = Math.floor(((ra % 1)*60 % 1)*60).toString().padStart(2,'0');
+  const sign = dec >= 0 ? '+' : '-';
+  const dd = Math.floor(Math.abs(dec)).toString().padStart(2,'0');
+  const dm = Math.floor((Math.abs(dec) % 1)*60).toString().padStart(2,'0');
+  document.getElementById('coord-x').textContent = `${rh}h ${rm}m ${rs}s`;
+  document.getElementById('coord-y').textContent = `${sign}${dd}° ${dm}′ 00″`;
+}
+
+// ── AUDIO ENGINE ──────────────────────────────────────────
+let audioCtx = null;
+let droneNode = null, masterGain = null;
+let audioOn = false;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+  masterGain.connect(audioCtx.destination);
+
+  // Ambient drone: layered oscillators
+  const freqs = [40, 80.1, 120.3, 160.7, 200.9];
+  freqs.forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+    // slow LFO on frequency
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.frequency.setValueAtTime(0.05 + i * 0.02, audioCtx.currentTime);
+    lfoGain.gain.setValueAtTime(f * 0.003, audioCtx.currentTime);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+    lfo.start();
+    g.gain.setValueAtTime(0.12 / freqs.length, audioCtx.currentTime);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start();
+  });
+
+  // High shimmer
+  const shimmer = audioCtx.createOscillator();
+  const shimmerGain = audioCtx.createGain();
+  shimmer.frequency.setValueAtTime(3200, audioCtx.currentTime);
+  shimmer.type = 'sine';
+  shimmerGain.gain.setValueAtTime(0.015, audioCtx.currentTime);
+  shimmer.connect(shimmerGain);
+  shimmerGain.connect(masterGain);
+  shimmer.start();
+}
+
+function toggleAudio() {
+  initAudio();
+  audioOn = !audioOn;
+  const t = audioCtx.currentTime;
+  if (audioOn) {
+    masterGain.gain.cancelScheduledValues(t);
+    masterGain.gain.setValueAtTime(masterGain.gain.value, t);
+    masterGain.gain.linearRampToValueAtTime(0.35, t + 2);
+    document.getElementById('audio-icon').style.stroke = 'rgba(0,212,255,1)';
+    document.getElementById('audio-btn').style.boxShadow = '0 0 20px rgba(0,212,255,0.4)';
+  } else {
+    masterGain.gain.cancelScheduledValues(t);
+    masterGain.gain.setValueAtTime(masterGain.gain.value, t);
+    masterGain.gain.linearRampToValueAtTime(0, t + 1.5);
+    document.getElementById('audio-icon').style.stroke = 'rgba(0,212,255,0.5)';
+    document.getElementById('audio-btn').style.boxShadow = 'none';
+  }
+}
+
+function playClickSound() {
+  if (!audioCtx || !audioOn) return;
+  const osc = audioCtx.createOscillator();
+  const env = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.3);
+  env.gain.setValueAtTime(0.2, audioCtx.currentTime);
+  env.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+  osc.connect(env);
+  env.connect(masterGain);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.35);
+}
+
+document.getElementById('audio-btn').addEventListener('click', toggleAudio);
+
+
+// ── CHAT ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+const chatOverlay  = document.getElementById('chat-overlay');
+const chatCloseBtn = document.getElementById('chat-close-btn');
+const chatMessages = document.getElementById('chat-messages');
+const chatNameSetup = document.getElementById('chat-name-setup');
+const chatNameInput = document.getElementById('chat-name-input');
+const chatNameBtn   = document.getElementById('chat-name-btn');
+const chatInputRow  = document.getElementById('chat-input-row');
+const chatInput     = document.getElementById('chat-input');
+const chatSendBtn   = document.getElementById('chat-send');
+const onlineCount   = document.getElementById('online-count');
+
+document.getElementById('live-btn').addEventListener('click', () => {
+  chatOverlay.classList.add('open');
+  loadMessages();
+});
+chatCloseBtn.addEventListener('click', () => chatOverlay.classList.remove('open'));
+chatOverlay.addEventListener('click', e => { if (e.target === chatOverlay) chatOverlay.classList.remove('open'); });
+
+// Cursor on chat elements
+[chatCloseBtn, chatNameBtn, chatSendBtn].forEach(el => {
+  el.addEventListener('mouseenter', () => cursor.style.transform = 'translate(-50%,-50%) scale(2)');
+  el.addEventListener('mouseleave', () => cursor.style.transform = 'translate(-50%,-50%) scale(1)');
+});
+
+// ── WORKER CONFIG ────────────────────────────────────────────
+// Pega aquí la URL de tu Cloudflare Worker después de desplegarlo:
+const WORKER_URL = 'https://cosmos-chat.jessehe.workers.dev'; // ej: https://cosmos-chat.tunombre.workers.dev
+
+// ── CHAT STATE ───────────────────────────────────────────────
+let myName = null;
+let myAvatar = null;
+let lastTs = 0;
+let pollInterval = null;
+
+function timeStr() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+const AVATARS = ['🚀','🌙','⭐','🪐','☄️','🌌','🛸','🔭','🌠','💫','🌟','🌍','🛰️','👾','🤖','🧬','⚡','🌊','🔮','🎯'];
+const avatarCache = {};
+
+function renderMsg(msg, isOwn) {
+  const div = document.createElement('div');
+  div.className = 'chat-msg' + (isOwn ? ' own' : '') + (msg.system ? ' system' : '');
+  if (msg.system) {
+    div.innerHTML = `<div class="chat-bubble">${escHtml(msg.text)}</div>`;
+  } else {
+    const avatar = msg.avatar || '🚀';
+    avatarCache[msg.user] = avatar;
+    div.innerHTML = `
+      <div class="chat-avatar">${avatar}</div>
+      <div class="chat-msg-body">
+        <div class="chat-meta">
+          <span class="chat-user">${escHtml(msg.user)}</span>
+          <span class="chat-time">${escHtml(msg.time)}</span>
+        </div>
+        <div class="chat-bubble">${escHtml(msg.text)}</div>
+      </div>`;
+  }
+  return div;
+}
+
+function showChatError(msg) {
+  const div = document.createElement('div');
+  div.className = 'chat-msg system';
+  div.innerHTML = `<div class="chat-bubble" style="color:rgba(255,45,122,0.7)">${msg}</div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function isConfigured() {
+  return WORKER_URL && WORKER_URL !== 'TU_WORKER_URL_AQUI';
+}
+
+// ── API CALLS ─────────────────────────────────────────────────
+async function fetchMsgs() {
+  const r = await fetch(`${WORKER_URL}/msgs`);
+  if (!r.ok) throw new Error('Error cargando mensajes');
+  return r.json();
+}
+
+async function postMsg(data) {
+  const r = await fetch(`${WORKER_URL}/msgs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) throw new Error('Error enviando mensaje');
+  return r.json();
+}
+
+async function pingPresence() {
+  if (!myName || !isConfigured()) return;
+  try {
+    const r = await fetch(`${WORKER_URL}/presence`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: myName }),
+    });
+    const data = await r.json();
+    onlineCount.textContent = data.count || 1;
+  } catch(e) {}
+}
+
+// ── POLLING (cada 3s) ─────────────────────────────────────────
+async function pollMessages() {
+  if (!isConfigured()) return;
+  try {
+    const msgs = await fetchMsgs();
+    const newMsgs = msgs.filter(m => m.ts > lastTs);
+    newMsgs.forEach(m => {
+      lastTs = Math.max(lastTs, m.ts);
+      chatMessages.appendChild(renderMsg(m, m.user === myName));
+    });
+    if (newMsgs.length > 0) chatMessages.scrollTop = chatMessages.scrollHeight;
+  } catch(e) {}
+}
+
+// ── SEND ──────────────────────────────────────────────────────
+async function sendMessage(text) {
+  if (!text.trim() || !myName) return;
+  if (!isConfigured()) {
+    showChatError('⚠ Configura WORKER_URL en el código');
+    return;
+  }
+  try {
+    await postMsg({ user: myName, avatar: myAvatar, text: text.trim(), time: timeStr() });
+  } catch(e) {
+    showChatError('Error al enviar. Revisa la conexión.');
+  }
+}
+
+// ── CONNECT ──────────────────────────────────────────────────
+chatNameBtn.addEventListener('click', async () => {
+  const name = chatNameInput.value.trim();
+  if (!name) return;
+  myName = name;
+  myAvatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+
+  chatNameSetup.style.display = 'none';
+  chatInputRow.style.display = 'flex';
+  chatInput.focus();
+
+  if (!isConfigured()) {
+    showChatError('⚠ Worker no configurado. Sube el worker.js a Cloudflare y pega la URL arriba.');
+    return;
+  }
+
+  // Cargar historial
+  try {
+    const msgs = await fetchMsgs();
+    msgs.forEach(m => {
+      lastTs = Math.max(lastTs, m.ts || 0);
+      chatMessages.appendChild(renderMsg(m, m.user === myName));
+    });
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  } catch(e) {
+    showChatError('No se pudo cargar el historial.');
+  }
+
+  // Mensaje de entrada
+  try {
+    await postMsg({ system: true, text: `${myName} se ha unido a la frecuencia`, time: timeStr() });
+  } catch(e) {}
+
+  // Polling + presencia
+  pollInterval = setInterval(pollMessages, 3000);
+  await pingPresence();
+  setInterval(pingPresence, 20000);
+});
+
+chatNameInput.addEventListener('keydown', e => { if (e.key === 'Enter') chatNameBtn.click(); });
+
+chatSendBtn.addEventListener('click', () => {
+  sendMessage(chatInput.value);
+  chatInput.value = '';
+  chatInput.focus();
+});
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage(chatInput.value);
+    chatInput.value = '';
+  }
+});
+
+
+// ── SHARE POPUP ───────────────────────────────────────────────
+const shareOverlay  = document.getElementById('share-overlay');
+const shareBtn      = document.getElementById('share-btn');
+const shareCloseBtn = document.getElementById('share-close-btn');
+const copyBtn       = document.getElementById('copy-btn');
+const shareUrlInput = document.getElementById('share-url-input');
+
+// Set actual URL
+shareUrlInput.value = window.location.href;
+
+shareBtn.addEventListener('click', () => shareOverlay.classList.add('open'));
+shareCloseBtn.addEventListener('click', () => shareOverlay.classList.remove('open'));
+shareOverlay.addEventListener('click', e => { if (e.target === shareOverlay) shareOverlay.classList.remove('open'); });
+
+copyBtn.addEventListener('click', () => {
+  navigator.clipboard.writeText(shareUrlInput.value).then(() => {
+    copyBtn.textContent = '✓ Copiado';
+    copyBtn.classList.add('copied');
+    setTimeout(() => { copyBtn.textContent = 'Copiar'; copyBtn.classList.remove('copied'); }, 2000);
+  });
+});
+
+[shareBtn, shareCloseBtn, copyBtn].forEach(el => {
+  el.addEventListener('mouseenter', () => cursor.style.transform = 'translate(-50%,-50%) scale(2)');
+  el.addEventListener('mouseleave', () => cursor.style.transform = 'translate(-50%,-50%) scale(1)');
+});
+
+}); // end DOMContentLoaded
+</script>
+
+<!-- CHAT OVERLAY -->
+<div id="chat-overlay">
+  <div id="chat-panel">
+    <div class="chat-header">
+      <div class="chat-header-left">
+        <div class="chat-live-dot"></div>
+        <span class="chat-title">Transmisión en vivo</span>
+        <span id="chat-online">— <span id="online-count">1</span> en órbita</span>
+      </div>
+      <button class="chat-close" id="chat-close-btn">✕</button>
+    </div>
+    <div id="chat-messages"></div>
+    <div id="chat-name-setup">
+      <label>Tu señal de identificación</label>
+      <input id="chat-name-input" type="text" maxlength="20" placeholder="Ej: Explorador-7, Voyager...">
+      <button id="chat-name-btn">Conectar a la frecuencia →</button>
+    </div>
+    <div class="chat-input-row" id="chat-input-row" style="display:none">
+      <input id="chat-input" type="text" maxlength="300" placeholder="Transmite un mensaje al universo...">
+      <button id="chat-send">ENVIAR</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
